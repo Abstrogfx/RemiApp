@@ -220,12 +220,14 @@ private fun SwipeableCompletedCard(
 
     val dismissState = rememberSwipeToDismissBoxState(
         confirmValueChange = { targetValue ->
-            if (targetValue == SwipeToDismissBoxValue.EndToStart) {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                onSwipeDelete()
-                true
-            } else {
-                false
+            when (targetValue) {
+                SwipeToDismissBoxValue.Settled -> true
+                SwipeToDismissBoxValue.EndToStart -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onSwipeDelete()
+                    true
+                }
+                SwipeToDismissBoxValue.StartToEnd -> false
             }
         }
     )

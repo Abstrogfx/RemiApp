@@ -286,6 +286,18 @@ fun SettingsScreen(
                         ReliabilityHelper.openBatteryOptimizationSettings(context)
                     }
                 )
+
+                SettingsDivider()
+
+                Text(
+                    text = "On Xiaomi / Redmi phones, also enable Autostart and Show on Lock screen in App Info.",
+                    style = RemiTypographyTokens.StatusLabel,
+                    color = remiColors.textSecondary,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { ReliabilityHelper.openAppDetailsSettings(context) }
+                        .padding(horizontal = 18.dp, vertical = 13.dp)
+                )
             }
 
             // 4. Backup & Restore (.json)

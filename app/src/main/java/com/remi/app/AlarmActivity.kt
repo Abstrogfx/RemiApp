@@ -87,9 +87,7 @@ class AlarmActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        setShowWhenLocked(true)
-        setTurnScreenOn(true)
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        configureLockScreenWakeUp()
         enableEdgeToEdge()
 
         currentReminderId = intent?.getIntExtra(AlarmReceiver.EXTRA_REMINDER_ID, -1) ?: -1
@@ -173,11 +171,23 @@ class AlarmActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        configureLockScreenWakeUp()
         val newId = intent.getIntExtra(AlarmReceiver.EXTRA_REMINDER_ID, -1)
         if (newId > 0) {
             currentReminderId = newId
             AlarmAlertController.start(applicationContext, newId)
         }
+    }
+
+    private fun configureLockScreenWakeUp() {
+        setShowWhenLocked(true)
+        setTurnScreenOn(true)
+        @Suppress("DEPRECATION")
+        window.addFlags(
+            WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
+                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+        )
     }
 }
 

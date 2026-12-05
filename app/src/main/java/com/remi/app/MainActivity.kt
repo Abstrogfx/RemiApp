@@ -181,7 +181,7 @@ fun RemiApp(
                     when (state.tab) {
                         RemiNavTab.REMINDERS -> {
                             HomeScreen(
-                                reminders = activeReminders,
+                                activeReminders = activeReminders,
                                 onCompleteReminder = viewModel::completeReminder,
                                 onEditReminder = { reminder ->
                                     editingReminder = reminder

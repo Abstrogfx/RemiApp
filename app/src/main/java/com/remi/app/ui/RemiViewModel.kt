@@ -114,7 +114,7 @@ class RemiViewModel(
                 ?: return@launch
             val isRecurring = RepeatRule.isRecurring(completionResult.previousReminder.repeatRule)
             val message = if (isRecurring) {
-                "Completed \"${reminder.title}\" • Next scheduled"
+                "Completed • Next alarm scheduled"
             } else {
                 "Completed \"${reminder.title}\""
             }

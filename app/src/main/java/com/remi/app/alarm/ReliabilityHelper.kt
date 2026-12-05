@@ -93,7 +93,7 @@ object ReliabilityHelper {
         }
     }
 
-    private fun openAppDetailsSettings(context: Context) {
+    fun openAppDetailsSettings(context: Context) {
         runCatching {
             val fallback = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
                 data = Uri.parse("package:${context.packageName}")

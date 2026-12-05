@@ -35,6 +35,7 @@ import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -50,7 +51,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.remi.app.data.ReminderEntity
-import com.remi.app.data.RepeatRule
 import com.remi.app.ui.components.ReminderCard
 import com.remi.app.ui.theme.LavenderAccent
 import com.remi.app.ui.theme.RemiShapesTokens
@@ -61,7 +61,7 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun HomeScreen(
-    reminders: List<ReminderEntity>,
+    activeReminders: List<ReminderEntity>,
     onCompleteReminder: (ReminderEntity) -> Unit,
     onEditReminder: (ReminderEntity) -> Unit,
     onOpenSettings: () -> Unit,
@@ -108,7 +108,7 @@ fun HomeScreen(
         }
 
         Crossfade(
-            targetState = reminders.isEmpty(),
+            targetState = activeReminders.isEmpty(),
             animationSpec = tween(durationMillis = 220),
             label = "HomeEmptyStateCrossfade",
             modifier = Modifier.fillMaxSize()
@@ -131,7 +131,7 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(
-                        items = reminders,
+                        items = activeReminders,
                         key = { it.id }
                     ) { reminder ->
                         SwipeableReminderCard(
@@ -153,40 +153,58 @@ fun HomeScreen(
 private fun SwipeableReminderCard(
     reminder: ReminderEntity,
     nowMillis: Long,
-    onComplete: () -> Unit,
+    onComplete: (ReminderEntity) -> Unit,
     onEdit: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val remiColors = RemiTheme.colors
     val palette = remember(reminder.colorHex) { ReminderAccentPalette.fromHex(reminder.colorHex) }
-    val isRecurring = remember(reminder.repeatRule) { RepeatRule.isRecurring(reminder.repeatRule) }
     val haptic = LocalHapticFeedback.current
+
+    val currentReminder by rememberUpdatedState(reminder)
     val currentOnComplete by rememberUpdatedState(onComplete)
+    var hasTriggeredSwipe by remember(reminder.id, reminder.triggerTimeMillis) {
+        mutableStateOf(false)
+    }
+    var recurringResetTick by remember { mutableIntStateOf(0) }
 
     val dismissState = rememberSwipeToDismissBoxState(
         confirmValueChange = { targetValue ->
-            targetValue == SwipeToDismissBoxValue.StartToEnd
+            when (targetValue) {
+                SwipeToDismissBoxValue.Settled -> {
+                    hasTriggeredSwipe = false
+                    true
+                }
+                SwipeToDismissBoxValue.EndToStart -> false
+                SwipeToDismissBoxValue.StartToEnd -> {
+                    val item = currentReminder
+                    val isOnce = item.repeatRule.equals("NONE", ignoreCase = true)
+                    if (isOnce) {
+                        if (!hasTriggeredSwipe) {
+                            hasTriggeredSwipe = true
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            currentOnComplete(item)
+                        }
+                        true
+                    } else {
+                        if (!hasTriggeredSwipe) {
+                            hasTriggeredSwipe = true
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            currentOnComplete(item)
+                            recurringResetTick++
+                        }
+                        false
+                    }
+                }
+            }
         }
     )
 
-    // Subtle haptic feedback when crossing the swipe-to-complete threshold
-    var wasPastThreshold by remember { mutableStateOf(false) }
-    LaunchedEffect(dismissState.targetValue) {
-        val isPastThreshold = dismissState.targetValue == SwipeToDismissBoxValue.StartToEnd
-        if (isPastThreshold && !wasPastThreshold) {
-            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        }
-        wasPastThreshold = isPastThreshold
-    }
-
-    // Complete only after the swipe settles; reset smoothly if recurring so the next occurrence appears
-    LaunchedEffect(dismissState.currentValue) {
-        if (dismissState.currentValue == SwipeToDismissBoxValue.StartToEnd) {
-            currentOnComplete()
-            if (isRecurring) {
-                delay(180L)
-                dismissState.reset()
-            }
+    // Smoothly reset SwipeToDismissBoxState back to Settled for recurring reminders
+    LaunchedEffect(recurringResetTick, reminder.triggerTimeMillis) {
+        if (recurringResetTick > 0 || dismissState.currentValue != SwipeToDismissBoxValue.Settled) {
+            dismissState.reset()
+            hasTriggeredSwipe = false
         }
     }
 
@@ -202,7 +220,7 @@ private fun SwipeableReminderCard(
             val bgColor by animateColorAsState(
                 targetValue = when {
                     isPastThreshold -> palette.pillBackground(remiColors.isDark)
-                    isSwiping -> palette.pillBackground(remiColors.isDark).copy(alpha = 0.55f)
+                    isSwiping -> palette.pillBackground(remiColors.isDark).copy(alpha = 0.65f)
                     else -> Color.Transparent
                 },
                 animationSpec = tween(150),
@@ -214,7 +232,7 @@ private fun SwipeableReminderCard(
                 label = "SwipeCompleteIconAlpha"
             )
             val iconScale by animateFloatAsState(
-                targetValue = if (isPastThreshold) 1.15f else 0.9f,
+                targetValue = if (isPastThreshold) 1.15f else 0.95f,
                 animationSpec = tween(150),
                 label = "SwipeCompleteIconScale"
             )
@@ -245,7 +263,7 @@ private fun SwipeableReminderCard(
         ReminderCard(
             reminder = reminder,
             nowMillis = nowMillis,
-            onCompleteClick = onComplete,
+            onCompleteClick = { onComplete(reminder) },
             onEditClick = onEdit
         )
     }
