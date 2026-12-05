@@ -119,6 +119,11 @@ class AlarmReceiver : BroadcastReceiver() {
         }
     }
 
+    data class CompletionResult(
+        val previousReminder: ReminderEntity,
+        val completedHistoryId: Int?
+    )
+
     companion object {
         const val ACTION_TRIGGER_REMINDER = "com.remi.app.action.TRIGGER_REMINDER"
         const val ACTION_NAG_REMINDER = "com.remi.app.action.NAG_REMINDER"
@@ -129,11 +134,6 @@ class AlarmReceiver : BroadcastReceiver() {
         const val EXTRA_SNOOZE_MINUTES = "extra_snooze_minutes"
 
         private const val WAKELOCK_TIMEOUT_MS = 10_000L
-
-        data class CompletionResult(
-            val previousReminder: ReminderEntity,
-            val completedHistoryId: Int?
-        )
 
         suspend fun performComplete(context: Context, reminderId: Int): CompletionResult? {
             val appContext = context.applicationContext
