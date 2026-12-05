@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Lavender accent ring inside adaptive icon safe zone -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,30A24,24 0 1,1 53.99,30Z"
+        android:strokeColor="#7C4DFF"
+        android:strokeWidth="3.5" />
+    <!-- Minimalist white bell body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,41c-4.97,0 -9,4.03 -9,9v6.5l-2.5,2.5v1.5h23v-1.5l-2.5,-2.5V50c0,-4.97 -4.03,-9 -9,-9zM54,38.5c0.83,0 1.5,0.67 1.5,1.5h-3c0,-0.83 0.67,-1.5 1.5,-1.5zM54,64.5c-1.66,0 -3,-1.34 -3,-3h6c0,1.66 -1.34,3 -3,3z" />
+</vector>
