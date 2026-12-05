@@ -536,6 +536,7 @@ fun QuickAddSheet(
 
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
+            shape = RoundedCornerShape(28.dp),
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -575,6 +576,7 @@ fun QuickAddSheet(
 
         AlertDialog(
             onDismissRequest = { showTimePicker = false },
+            shape = RoundedCornerShape(28.dp),
             containerColor = remiColors.surfaceCard,
             title = {
                 Text(

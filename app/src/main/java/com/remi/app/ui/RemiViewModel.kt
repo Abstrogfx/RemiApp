@@ -15,6 +15,7 @@ import com.remi.app.data.PreferencesManager
 import com.remi.app.data.RemiDatabase
 import com.remi.app.data.ReminderDao
 import com.remi.app.data.ReminderEntity
+import com.remi.app.data.RepeatRule
 import com.remi.app.data.UrgencyMode
 import com.remi.app.data.UserPreferences
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -24,6 +25,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+data class RemiSnackbarEvent(
+    val message: String,
+    val actionLabel: String? = null,
+    val onAction: (() -> Unit)? = null
+)
 
 class RemiViewModel(
     private val appContext: Context,
@@ -56,8 +63,8 @@ class RemiViewModel(
             initialValue = UserPreferences()
         )
 
-    private val _snackbarMessages = MutableSharedFlow<String>(extraBufferCapacity = 1)
-    val snackbarMessages: SharedFlow<String> = _snackbarMessages.asSharedFlow()
+    private val _snackbarEvents = MutableSharedFlow<RemiSnackbarEvent>(extraBufferCapacity = 1)
+    val snackbarEvents: SharedFlow<RemiSnackbarEvent> = _snackbarEvents.asSharedFlow()
 
     fun saveReminder(
         existingReminder: ReminderEntity?,
@@ -103,7 +110,27 @@ class RemiViewModel(
 
     fun completeReminder(reminder: ReminderEntity) {
         viewModelScope.launch {
-            AlarmReceiver.performComplete(appContext, reminder.id)
+            val completionResult = AlarmReceiver.performComplete(appContext, reminder.id)
+                ?: return@launch
+            val isRecurring = RepeatRule.isRecurring(completionResult.previousReminder.repeatRule)
+            val message = if (isRecurring) {
+                "Completed \"${reminder.title}\" • Next scheduled"
+            } else {
+                "Completed \"${reminder.title}\""
+            }
+            _snackbarEvents.tryEmit(
+                RemiSnackbarEvent(
+                    message = message,
+                    actionLabel = "Undo",
+                    onAction = { undoCompletion(completionResult) }
+                )
+            )
+        }
+    }
+
+    private fun undoCompletion(result: AlarmReceiver.CompletionResult) {
+        viewModelScope.launch {
+            AlarmReceiver.undoComplete(appContext, result)
         }
     }
 
@@ -150,11 +177,15 @@ class RemiViewModel(
         viewModelScope.launch {
             BackupManager.exportToUri(appContext, targetUri)
                 .onSuccess { count ->
-                    _snackbarMessages.tryEmit("Exported $count reminders to JSON backup.")
+                    _snackbarEvents.tryEmit(
+                        RemiSnackbarEvent("Exported $count reminders to JSON backup.")
+                    )
                 }
                 .onFailure { error ->
-                    _snackbarMessages.tryEmit(
-                        "Backup failed: ${error.localizedMessage ?: "Unable to write file"}"
+                    _snackbarEvents.tryEmit(
+                        RemiSnackbarEvent(
+                            "Backup failed: ${error.localizedMessage ?: "Unable to write file"}"
+                        )
                     )
                 }
         }
@@ -169,11 +200,13 @@ class RemiViewModel(
                     } else {
                         "Restored $count reminders and scheduled active alarms."
                     }
-                    _snackbarMessages.tryEmit(msg)
+                    _snackbarEvents.tryEmit(RemiSnackbarEvent(msg))
                 }
                 .onFailure { error ->
-                    _snackbarMessages.tryEmit(
-                        "Restore failed: ${error.localizedMessage ?: "Invalid backup JSON"}"
+                    _snackbarEvents.tryEmit(
+                        RemiSnackbarEvent(
+                            "Restore failed: ${error.localizedMessage ?: "Invalid backup JSON"}"
+                        )
                     )
                 }
         }

@@ -26,8 +26,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,6 +53,8 @@ import com.remi.app.ui.components.RemiNavTab
 import com.remi.app.ui.screens.CompletedScreen
 import com.remi.app.ui.screens.HomeScreen
 import com.remi.app.ui.screens.SettingsScreen
+import com.remi.app.ui.theme.LavenderAccent
+import com.remi.app.ui.theme.LavenderPillLight
 import com.remi.app.ui.theme.RemiShapesTokens
 import com.remi.app.ui.theme.RemiTheme
 
@@ -105,8 +109,16 @@ fun RemiApp(
     ) { _ -> }
 
     LaunchedEffect(viewModel) {
-        viewModel.snackbarMessages.collect { message ->
-            snackbarHostState.showSnackbar(message)
+        viewModel.snackbarEvents.collect { event ->
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(
+                message = event.message,
+                actionLabel = event.actionLabel,
+                duration = SnackbarDuration.Short
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                event.onAction?.invoke()
+            }
         }
     }
 
@@ -227,7 +239,8 @@ fun RemiApp(
                 snackbarData = data,
                 shape = RemiShapesTokens.PillShape,
                 containerColor = remiColors.navPillBg,
-                contentColor = remiColors.navPillText
+                contentColor = remiColors.navPillText,
+                actionColor = if (remiColors.isDark) LavenderAccent else LavenderPillLight
             )
         }
     }

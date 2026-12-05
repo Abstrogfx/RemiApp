@@ -7,6 +7,7 @@ import android.os.PowerManager
 import com.remi.app.AlarmActivity
 import com.remi.app.data.PreferencesManager
 import com.remi.app.data.RemiDatabase
+import com.remi.app.data.ReminderEntity
 import com.remi.app.data.RepeatRule
 import com.remi.app.data.UrgencyMode
 import kotlinx.coroutines.CoroutineScope
@@ -129,7 +130,12 @@ class AlarmReceiver : BroadcastReceiver() {
 
         private const val WAKELOCK_TIMEOUT_MS = 10_000L
 
-        suspend fun performComplete(context: Context, reminderId: Int) {
+        data class CompletionResult(
+            val previousReminder: ReminderEntity,
+            val completedHistoryId: Int?
+        )
+
+        suspend fun performComplete(context: Context, reminderId: Int): CompletionResult? {
             val appContext = context.applicationContext
             val dao = RemiDatabase.getInstance(appContext).reminderDao()
             val scheduler = AlarmScheduler(appContext)
@@ -138,7 +144,7 @@ class AlarmReceiver : BroadcastReceiver() {
             NotificationHelper.cancelNotification(appContext, reminderId)
             scheduler.cancelAllForReminder(reminderId)
 
-            val reminder = dao.getReminderById(reminderId) ?: return
+            val reminder = dao.getReminderById(reminderId) ?: return null
             val now = System.currentTimeMillis()
             val nextTrigger = RepeatRule.computeNextTriggerMillis(
                 currentTriggerMillis = reminder.triggerTimeMillis,
@@ -146,15 +152,15 @@ class AlarmReceiver : BroadcastReceiver() {
                 nowMillis = now
             )
 
-            if (nextTrigger != null) {
-                dao.insertReminder(
+            return if (nextTrigger != null) {
+                val historyId = dao.insertReminder(
                     reminder.copy(
                         id = 0,
                         repeatRule = RepeatRule.NONE.name,
                         isCompleted = true,
                         completedAtMillis = now
                     )
-                )
+                ).toInt()
                 dao.updateTriggerTime(reminder.id, nextTrigger)
                 scheduler.schedule(
                     reminder.copy(
@@ -163,8 +169,41 @@ class AlarmReceiver : BroadcastReceiver() {
                         completedAtMillis = null
                     )
                 )
+                CompletionResult(
+                    previousReminder = reminder,
+                    completedHistoryId = historyId
+                )
             } else {
                 dao.markCompleted(reminder.id, now)
+                CompletionResult(
+                    previousReminder = reminder,
+                    completedHistoryId = null
+                )
+            }
+        }
+
+        suspend fun undoComplete(context: Context, result: CompletionResult) {
+            val appContext = context.applicationContext
+            val dao = RemiDatabase.getInstance(appContext).reminderDao()
+            val scheduler = AlarmScheduler(appContext)
+            val original = result.previousReminder
+
+            AlarmAlertController.stopIfMatching(appContext, original.id)
+            NotificationHelper.cancelNotification(appContext, original.id)
+            scheduler.cancelAllForReminder(original.id)
+
+            if (result.completedHistoryId != null && result.completedHistoryId > 0) {
+                dao.deleteReminderById(result.completedHistoryId)
+            }
+
+            val restored = original.copy(
+                isCompleted = false,
+                completedAtMillis = null
+            )
+            dao.updateReminder(restored)
+
+            if (restored.triggerTimeMillis > System.currentTimeMillis()) {
+                scheduler.schedule(restored)
             }
         }
 

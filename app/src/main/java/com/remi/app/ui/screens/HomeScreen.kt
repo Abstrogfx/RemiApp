@@ -1,6 +1,8 @@
 package com.remi.app.ui.screens
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -20,22 +22,38 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.NotificationsNone
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.remi.app.data.ReminderEntity
+import com.remi.app.data.RepeatRule
 import com.remi.app.ui.components.ReminderCard
 import com.remi.app.ui.theme.LavenderAccent
+import com.remi.app.ui.theme.RemiShapesTokens
 import com.remi.app.ui.theme.RemiTheme
 import com.remi.app.ui.theme.RemiTypographyTokens
 import com.remi.app.ui.theme.ReminderAccentPalette
@@ -116,17 +134,120 @@ fun HomeScreen(
                         items = reminders,
                         key = { it.id }
                     ) { reminder ->
-                        ReminderCard(
+                        SwipeableReminderCard(
                             reminder = reminder,
                             nowMillis = nowMillis,
-                            onCompleteClick = { onCompleteReminder(reminder) },
-                            onEditClick = { onEditReminder(reminder) },
+                            onComplete = { onCompleteReminder(reminder) },
+                            onEdit = { onEditReminder(reminder) },
                             modifier = Modifier.animateItem()
                         )
                     }
                 }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SwipeableReminderCard(
+    reminder: ReminderEntity,
+    nowMillis: Long,
+    onComplete: () -> Unit,
+    onEdit: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val remiColors = RemiTheme.colors
+    val palette = remember(reminder.colorHex) { ReminderAccentPalette.fromHex(reminder.colorHex) }
+    val isRecurring = remember(reminder.repeatRule) { RepeatRule.isRecurring(reminder.repeatRule) }
+    val haptic = LocalHapticFeedback.current
+    val currentOnComplete by rememberUpdatedState(onComplete)
+
+    val dismissState = rememberSwipeToDismissBoxState(
+        confirmValueChange = { targetValue ->
+            targetValue == SwipeToDismissBoxValue.StartToEnd
+        }
+    )
+
+    // Subtle haptic feedback when crossing the swipe-to-complete threshold
+    var wasPastThreshold by remember { mutableStateOf(false) }
+    LaunchedEffect(dismissState.targetValue) {
+        val isPastThreshold = dismissState.targetValue == SwipeToDismissBoxValue.StartToEnd
+        if (isPastThreshold && !wasPastThreshold) {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
+        wasPastThreshold = isPastThreshold
+    }
+
+    // Complete only after the swipe settles; reset smoothly if recurring so the next occurrence appears
+    LaunchedEffect(dismissState.currentValue) {
+        if (dismissState.currentValue == SwipeToDismissBoxValue.StartToEnd) {
+            currentOnComplete()
+            if (isRecurring) {
+                delay(180L)
+                dismissState.reset()
+            }
+        }
+    }
+
+    SwipeToDismissBox(
+        state = dismissState,
+        enableDismissFromStartToEnd = true,
+        enableDismissFromEndToStart = false,
+        modifier = modifier,
+        backgroundContent = {
+            val isSwiping = dismissState.dismissDirection == SwipeToDismissBoxValue.StartToEnd
+            val isPastThreshold = dismissState.targetValue == SwipeToDismissBoxValue.StartToEnd
+
+            val bgColor by animateColorAsState(
+                targetValue = when {
+                    isPastThreshold -> palette.pillBackground(remiColors.isDark)
+                    isSwiping -> palette.pillBackground(remiColors.isDark).copy(alpha = 0.55f)
+                    else -> Color.Transparent
+                },
+                animationSpec = tween(150),
+                label = "SwipeCompleteBg"
+            )
+            val iconAlpha by animateFloatAsState(
+                targetValue = if (isSwiping) 1f else 0f,
+                animationSpec = tween(120),
+                label = "SwipeCompleteIconAlpha"
+            )
+            val iconScale by animateFloatAsState(
+                targetValue = if (isPastThreshold) 1.15f else 0.9f,
+                animationSpec = tween(150),
+                label = "SwipeCompleteIconScale"
+            )
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RemiShapesTokens.ReminderCardShape)
+                    .background(bgColor)
+                    .padding(horizontal = 24.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Check,
+                    contentDescription = "Complete reminder",
+                    tint = palette.accentColor,
+                    modifier = Modifier
+                        .size(24.dp)
+                        .graphicsLayer {
+                            alpha = iconAlpha
+                            scaleX = iconScale
+                            scaleY = iconScale
+                        }
+                )
+            }
+        }
+    ) {
+        ReminderCard(
+            reminder = reminder,
+            nowMillis = nowMillis,
+            onCompleteClick = onComplete,
+            onEditClick = onEdit
+        )
     }
 }
 

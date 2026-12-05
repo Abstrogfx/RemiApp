@@ -89,7 +89,7 @@ val RemiShapes = Shapes(
     small = RemiShapesTokens.PillShape,
     medium = RemiShapesTokens.CompletedCardShape,
     large = RemiShapesTokens.ReminderCardShape,
-    extraLarge = RemiShapesTokens.PillShape
+    extraLarge = RoundedCornerShape(28.dp)
 )
 
 val LocalRemiColors = staticCompositionLocalOf { LightRemiColorTokens }
