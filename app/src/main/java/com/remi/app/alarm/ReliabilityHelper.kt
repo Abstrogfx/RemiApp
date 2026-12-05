@@ -75,7 +75,7 @@ object ReliabilityHelper {
         }.getOrDefault(false)
 
         if (!startedDirect) {
-            val listIntent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+            val listIntent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             launchWithAppDetailsFallback(context, listIntent)
