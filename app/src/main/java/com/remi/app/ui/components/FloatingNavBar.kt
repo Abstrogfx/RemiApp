@@ -9,6 +9,7 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -59,7 +60,6 @@ fun FloatingNavBar(
     modifier: Modifier = Modifier
 ) {
     val remiColors = RemiTheme.colors
-    val shadowElevation = if (remiColors.isDark) 6.dp else 10.dp
 
     Row(
         modifier = modifier
@@ -69,11 +69,12 @@ fun FloatingNavBar(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Centered floating pill container holding Reminders & Completed tabs
+        // Centered floating pill container holding Reminders & Completed tabs (flat, zero drop shadow)
         Surface(
             shape = RemiShapesTokens.PillShape,
             color = remiColors.floatingContainer,
-            shadowElevation = shadowElevation,
+            border = BorderStroke(1.dp, remiColors.divider),
+            shadowElevation = 0.dp,
             tonalElevation = 0.dp
         ) {
             Row(
@@ -101,14 +102,14 @@ fun FloatingNavBar(
 
         Spacer(modifier = Modifier.width(12.dp))
 
-        // Separate 56.dp solid black (dark mode: soft white) circular FAB
+        // Separate 56.dp solid black (dark mode: soft white) circular FAB (flat, zero drop shadow)
         Surface(
             onClick = onAddClick,
             modifier = Modifier.size(56.dp),
             shape = CircleShape,
             color = remiColors.navPillBg,
             contentColor = remiColors.navPillText,
-            shadowElevation = shadowElevation,
+            shadowElevation = 0.dp,
             tonalElevation = 0.dp
         ) {
             Box(contentAlignment = Alignment.Center) {

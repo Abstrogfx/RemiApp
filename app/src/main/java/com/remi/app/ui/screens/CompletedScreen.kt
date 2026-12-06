@@ -156,7 +156,8 @@ fun CompletedScreen(
                 ) {
                     items(
                         items = completedReminders,
-                        key = { it.id }
+                        key = { it.id },
+                        contentType = { "completed_reminder" }
                     ) { reminder ->
                         SwipeableCompletedCard(
                             reminder = reminder,
@@ -299,7 +300,7 @@ private fun CompletedTaskCard(
         modifier = modifier.fillMaxWidth(),
         shape = RemiShapesTokens.CompletedCardShape,
         color = remiColors.surfaceCard,
-        shadowElevation = if (remiColors.isDark) 0.dp else 2.dp,
+        shadowElevation = 0.dp,
         tonalElevation = 0.dp
     ) {
         Row(

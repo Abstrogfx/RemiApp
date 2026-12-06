@@ -72,7 +72,7 @@ fun HomeScreen(
     // Live ticker so relative countdown labels ("In 45 mins", "Time is up") stay current
     val nowMillis by produceState(initialValue = System.currentTimeMillis()) {
         while (true) {
-            delay(15_000L)
+            delay(30_000L)
             value = System.currentTimeMillis()
         }
     }
@@ -132,7 +132,8 @@ fun HomeScreen(
                 ) {
                     items(
                         items = activeReminders,
-                        key = { it.id }
+                        key = { it.id },
+                        contentType = { "active_reminder" }
                     ) { reminder ->
                         SwipeableReminderCard(
                             reminder = reminder,

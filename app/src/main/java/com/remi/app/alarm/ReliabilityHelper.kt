@@ -1,6 +1,5 @@
 package com.remi.app.alarm
 
-import android.annotation.SuppressLint
 import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
@@ -63,23 +62,12 @@ object ReliabilityHelper {
         }
     }
 
-    @SuppressLint("BatteryLife")
+    /**
+     * Opens Remi's standard App Info page where the user can set Battery Saver to
+     * "No restrictions" without needing REQUEST_IGNORE_BATTERY_OPTIMIZATIONS in the manifest.
+     */
     fun openBatteryOptimizationSettings(context: Context) {
-        val directRequestIntent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-            data = Uri.parse("package:${context.packageName}")
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        val startedDirect = runCatching {
-            context.startActivity(directRequestIntent)
-            true
-        }.getOrDefault(false)
-
-        if (!startedDirect) {
-            val listIntent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            launchWithAppDetailsFallback(context, listIntent)
-        }
+        openAppDetailsSettings(context)
     }
 
     private fun launchWithAppDetailsFallback(context: Context, primaryIntent: Intent) {
@@ -95,11 +83,11 @@ object ReliabilityHelper {
 
     fun openAppDetailsSettings(context: Context) {
         runCatching {
-            val fallback = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            val appDetailsIntent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
                 data = Uri.parse("package:${context.packageName}")
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
-            context.startActivity(fallback)
+            context.startActivity(appDetailsIntent)
         }
     }
 }

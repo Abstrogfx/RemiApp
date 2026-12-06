@@ -1,6 +1,7 @@
 package com.remi.app.ui.screens
 
 import android.Manifest
+import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -56,6 +57,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -328,6 +333,65 @@ fun SettingsScreen(
                 )
             }
 
+            // 5. Creator Signature (@AbstroGfx -> https://t.me/abstrogfx)
+            Surface(
+                onClick = {
+                    runCatching {
+                        val telegramIntent = Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse("https://t.me/abstrogfx")
+                        ).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        context.startActivity(telegramIntent)
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RemiShapesTokens.ReminderCardShape,
+                color = remiColors.surfaceCard,
+                shadowElevation = 0.dp,
+                tonalElevation = 0.dp
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = buildAnnotatedString {
+                                append("Made by ")
+                                withStyle(
+                                    SpanStyle(
+                                        color = LavenderAccent,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                ) {
+                                    append("@AbstroGfx")
+                                }
+                            },
+                            style = MaterialTheme.typography.titleSmall,
+                            color = remiColors.textPrimary
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "t.me/abstrogfx",
+                            style = RemiTypographyTokens.StatusLabel,
+                            color = remiColors.textSecondary
+                        )
+                    }
+
+                    Icon(
+                        imageVector = Icons.Rounded.ChevronRight,
+                        contentDescription = "Open @AbstroGfx on Telegram",
+                        tint = LavenderAccent,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+
             Spacer(modifier = Modifier.height(20.dp))
         }
     }
@@ -352,7 +416,7 @@ fun SettingsSectionGroup(
             modifier = Modifier.fillMaxWidth(),
             shape = RemiShapesTokens.ReminderCardShape,
             color = remiColors.surfaceCard,
-            shadowElevation = if (remiColors.isDark) 0.dp else 2.dp,
+            shadowElevation = 0.dp,
             tonalElevation = 0.dp
         ) {
             Column(

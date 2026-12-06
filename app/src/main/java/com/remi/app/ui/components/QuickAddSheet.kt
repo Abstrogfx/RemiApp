@@ -203,7 +203,8 @@ fun QuickAddSheet(
         sheetState = sheetState,
         shape = RemiShapesTokens.BottomSheetShape,
         containerColor = remiColors.surfaceCard,
-        contentColor = remiColors.textPrimary
+        contentColor = remiColors.textPrimary,
+        tonalElevation = 0.dp
     ) {
         Column(
             modifier = Modifier
@@ -537,6 +538,7 @@ fun QuickAddSheet(
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
             shape = RoundedCornerShape(28.dp),
+            tonalElevation = 0.dp,
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -577,6 +579,7 @@ fun QuickAddSheet(
         AlertDialog(
             onDismissRequest = { showTimePicker = false },
             shape = RoundedCornerShape(28.dp),
+            tonalElevation = 0.dp,
             containerColor = remiColors.surfaceCard,
             title = {
                 Text(

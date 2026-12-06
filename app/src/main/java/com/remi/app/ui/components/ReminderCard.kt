@@ -204,7 +204,7 @@ fun ReminderCard(
             },
         shape = RemiShapesTokens.ReminderCardShape,
         color = remiColors.surfaceCard,
-        shadowElevation = if (remiColors.isDark) 0.dp else 2.dp,
+        shadowElevation = 0.dp,
         tonalElevation = 0.dp
     ) {
         Row(
